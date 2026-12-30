@@ -1,0 +1,25 @@
+name: Compilar
+on: [push, workflow_dispatch]
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar rp.pwn
+        run: |
+          if [ -f rp.7z ]; then 7z x -y rp.7z; fi
+          SRC=$(find . -name rp.pwn | head -1)
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y libc6:i386 libstdc++6:i386
+          curl -fLO https://github.com/openmultiplayer/compiler/releases/download/v3.10.11/pawnc-3.10.11-linux.tar.gz
+          curl -fLO https://github.com/openmultiplayer/open.mp/releases/latest/download/open.mp-win-x86.zip
+          tar xzf pawnc-3.10.11-linux.tar.gz
+          unzip -q open.mp-win-x86.zip -d srv
+          INC=$(dirname "$(find srv -name open.mp.inc | head -1)")
+          P=$PWD/pawnc-3.10.11-linux
+          LD_LIBRARY_PATH=$P/lib $P/bin/pawncc "$SRC" -i"$INC" "-;+" "-(+" -d3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: servidor
+          path: rp.amx
